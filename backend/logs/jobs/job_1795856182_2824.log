@@ -1,0 +1,87 @@
+
+--- COMMAND: /usr/local/hadoop/bin/hadoop jar /usr/local/hadoop/share/hadoop/tools/lib/hadoop-streaming-3.3.6.jar -files /home/abhijit-das/mapreduce-wordcount/mapper.py,/home/abhijit-das/mapreduce-wordcount/reducer.py -mapper python3 mapper.py -reducer python3 reducer.py -input /user/abhijit/wordcount/input/dataset_1795856165_c9b322_demo.txt -output /user/abhijit/wordcount/output/job_1795856182_2824 ---
+--- DURATION: 64.61s | EXIT CODE: 0 ---
+--- STDOUT ---
+packageJobJar: [/tmp/hadoop-unjar12695020949018561488/] [] /tmp/streamjob285714644141202517.jar tmpDir=null
+
+--- STDERR ---
+2026-11-28 14:26:26,473 INFO client.DefaultNoHARMFailoverProxyProvider: Connecting to ResourceManager at /0.0.0.0:8032
+2026-11-28 14:26:27,168 INFO client.DefaultNoHARMFailoverProxyProvider: Connecting to ResourceManager at /0.0.0.0:8032
+2026-11-28 14:26:27,722 INFO mapreduce.JobResourceUploader: Disabling Erasure Coding for path: /tmp/hadoop-yarn/staging/abhijit-das/.staging/job_1795855503340_0001
+2026-11-28 14:26:29,069 INFO mapred.FileInputFormat: Total input files to process : 1
+2026-11-28 14:26:29,734 INFO mapreduce.JobSubmitter: number of splits:2
+2026-11-28 14:26:30,330 INFO mapreduce.JobSubmitter: Submitting tokens for job: job_1795855503340_0001
+2026-11-28 14:26:30,331 INFO mapreduce.JobSubmitter: Executing with tokens: []
+2026-11-28 14:26:30,900 INFO conf.Configuration: resource-types.xml not found
+2026-11-28 14:26:30,902 INFO resource.ResourceUtils: Unable to find 'resource-types.xml'.
+2026-11-28 14:26:32,100 INFO impl.YarnClientImpl: Submitted application application_1795855503340_0001
+2026-11-28 14:26:32,252 INFO mapreduce.Job: The url to track the job: http://abhijit-das-VirtualBox:8088/proxy/application_1795855503340_0001/
+2026-11-28 14:26:32,256 INFO mapreduce.Job: Running job: job_1795855503340_0001
+2026-11-28 14:26:53,124 INFO mapreduce.Job: Job job_1795855503340_0001 running in uber mode : false
+2026-11-28 14:26:53,127 INFO mapreduce.Job:  map 0% reduce 0%
+2026-11-28 14:27:11,437 INFO mapreduce.Job:  map 100% reduce 0%
+2026-11-28 14:27:25,152 INFO mapreduce.Job:  map 100% reduce 100%
+2026-11-28 14:27:27,190 INFO mapreduce.Job: Job job_1795855503340_0001 completed successfully
+2026-11-28 14:27:27,296 INFO mapreduce.Job: Counters: 54
+	File System Counters
+		FILE: Number of bytes read=114
+		FILE: Number of bytes written=839681
+		FILE: Number of read operations=0
+		FILE: Number of large read operations=0
+		FILE: Number of write operations=0
+		HDFS: Number of bytes read=370
+		HDFS: Number of bytes written=112
+		HDFS: Number of read operations=11
+		HDFS: Number of large read operations=0
+		HDFS: Number of write operations=2
+		HDFS: Number of bytes read erasure-coded=0
+	Job Counters 
+		Launched map tasks=2
+		Launched reduce tasks=1
+		Data-local map tasks=2
+		Total time spent by all maps in occupied slots (ms)=31122
+		Total time spent by all reduces in occupied slots (ms)=10275
+		Total time spent by all map tasks (ms)=31122
+		Total time spent by all reduce tasks (ms)=10275
+		Total vcore-milliseconds taken by all map tasks=31122
+		Total vcore-milliseconds taken by all reduce tasks=10275
+		Total megabyte-milliseconds taken by all map tasks=31868928
+		Total megabyte-milliseconds taken by all reduce tasks=10521600
+	Map-Reduce Framework
+		Map input records=3
+		Map output records=11
+		Map output bytes=86
+		Map output materialized bytes=120
+		Input split bytes=274
+		Combine input records=0
+		Combine output records=0
+		Reduce input groups=7
+		Reduce shuffle bytes=120
+		Reduce input records=11
+		Reduce output records=7
+		Spilled Records=22
+		Shuffled Maps =2
+		Failed Shuffles=0
+		Merged Map outputs=2
+		GC time elapsed (ms)=495
+		CPU time spent (ms)=7630
+		Physical memory (bytes) snapshot=834666496
+		Virtual memory (bytes) snapshot=8235651072
+		Total committed heap usage (bytes)=642777088
+		Peak Map Physical memory (bytes)=327360512
+		Peak Map Virtual memory (bytes)=2749444096
+		Peak Reduce Physical memory (bytes)=236101632
+		Peak Reduce Virtual memory (bytes)=2750783488
+	Shuffle Errors
+		BAD_ID=0
+		CONNECTION=0
+		IO_ERROR=0
+		WRONG_LENGTH=0
+		WRONG_MAP=0
+		WRONG_REDUCE=0
+	File Input Format Counters 
+		Bytes Read=96
+	File Output Format Counters 
+		Bytes Written=112
+2026-11-28 14:27:27,296 INFO streaming.StreamJob: Output directory: /user/abhijit/wordcount/output/job_1795856182_2824
+

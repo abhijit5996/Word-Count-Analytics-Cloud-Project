@@ -1,0 +1,7 @@
+big          2	
+data         2	
+hadoop       2	
+is           2	
+powerful     1	
+processes    1	
+useful       1	

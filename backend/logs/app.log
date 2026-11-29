@@ -1,0 +1,153 @@
+2026-11-28 13:34:15 [INFO] [hadoop_analytics:main.py:27] Starting Hadoop Analytics API v1.0.0...
+2026-11-28 13:34:15 [INFO] [hadoop_analytics:database.py:35] Initializing database tables...
+2026-11-28 13:34:15 [INFO] [hadoop_analytics:database.py:37] Database tables initialized successfully.
+2026-11-28 13:34:15 [INFO] [hadoop_analytics:main.py:33] HADOOP_HOME configured as: /usr/local/hadoop
+2026-11-28 13:34:15 [INFO] [hadoop_analytics:main.py:34] JAVA_HOME configured as: /usr/lib/jvm/java-11-openjdk-amd64
+2026-11-28 13:34:15 [INFO] [hadoop_analytics:main.py:35] HDFS URI: hdfs://localhost:9000 | User Dir: /user/abhijit
+2026-11-28 13:38:53 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/lib/jvm/java-11-openjdk-amd64/bin/jps
+2026-11-28 13:38:53 [INFO] [hadoop_analytics:command_executor.py:92] Command finished in 0.34s with exit code 0
+2026-11-28 13:38:53 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/local/hadoop/bin/hadoop version
+2026-11-28 13:38:55 [INFO] [hadoop_analytics:command_executor.py:92] Command finished in 1.18s with exit code 0
+2026-11-28 13:39:03 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/local/hadoop/bin/hdfs dfs -ls /
+2026-11-28 13:39:05 [INFO] [hadoop_analytics:command_executor.py:92] Command finished in 2.18s with exit code 1
+2026-11-28 13:41:36 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/local/hadoop/bin/hdfs dfs -ls /
+2026-11-28 13:41:38 [INFO] [hadoop_analytics:command_executor.py:92] Command finished in 2.01s with exit code 0
+2026-11-28 13:41:53 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/lib/jvm/java-11-openjdk-amd64/bin/jps
+2026-11-28 13:41:53 [INFO] [hadoop_analytics:command_executor.py:92] Command finished in 0.25s with exit code 0
+2026-11-28 13:41:53 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/local/hadoop/bin/hadoop version
+2026-11-28 13:41:53 [INFO] [hadoop_analytics:command_executor.py:92] Command finished in 0.57s with exit code 0
+2026-11-28 14:01:31 [INFO] [hadoop_analytics:main.py:44] Shutting down Hadoop Analytics API gracefully.
+2026-11-28 14:13:42 [INFO] [hadoop_analytics:main.py:27] Starting Hadoop Analytics API v1.0.0...
+2026-11-28 14:13:42 [INFO] [hadoop_analytics:database.py:35] Initializing database tables...
+2026-11-28 14:13:42 [INFO] [hadoop_analytics:database.py:37] Database tables initialized successfully.
+2026-11-28 14:13:42 [INFO] [hadoop_analytics:main.py:33] HADOOP_HOME configured as: /usr/local/hadoop
+2026-11-28 14:13:42 [INFO] [hadoop_analytics:main.py:34] JAVA_HOME configured as: /usr/lib/jvm/java-11-openjdk-amd64
+2026-11-28 14:13:42 [INFO] [hadoop_analytics:main.py:35] HDFS URI: hdfs://localhost:9000 | User Dir: /user/abhijit
+2026-11-28 14:26:06 [INFO] [hadoop_analytics:upload.py:67] Dataset dataset_1795856165_c9b322 (demo.txt) uploaded successfully.
+2026-11-28 14:26:06 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/local/hadoop/bin/hdfs dfs -mkdir -p /user/abhijit/wordcount/input
+2026-11-28 14:26:12 [INFO] [hadoop_analytics:command_executor.py:92] Command finished in 6.40s with exit code 0
+2026-11-28 14:26:12 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/local/hadoop/bin/hdfs dfs -test -e /user/abhijit/wordcount/input/dataset_1795856165_c9b322_demo.txt
+2026-11-28 14:26:16 [INFO] [hadoop_analytics:command_executor.py:92] Command finished in 3.85s with exit code 1
+2026-11-28 14:26:16 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/local/hadoop/bin/hdfs dfs -put /media/sf_Word-Count-Analysis/backend/uploads/dataset_1795856165_c9b322_demo.txt /user/abhijit/wordcount/input/dataset_1795856165_c9b322_demo.txt
+2026-11-28 14:26:22 [INFO] [hadoop_analytics:command_executor.py:92] Command finished in 6.28s with exit code 0
+2026-11-28 14:26:22 [INFO] [hadoop_analytics:hdfs_service.py:72] Successfully uploaded /media/sf_Word-Count-Analysis/backend/uploads/dataset_1795856165_c9b322_demo.txt to HDFS: /user/abhijit/wordcount/input/dataset_1795856165_c9b322_demo.txt
+2026-11-28 14:26:22 [INFO] [hadoop_analytics:mapreduce_service.py:99] Starting MapReduce execution task for job_1795856182_2824...
+2026-11-28 14:26:23 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/local/hadoop/bin/hadoop jar /usr/local/hadoop/share/hadoop/tools/lib/hadoop-streaming-3.3.6.jar -files /home/abhijit-das/mapreduce-wordcount/mapper.py,/home/abhijit-das/mapreduce-wordcount/reducer.py -mapper...
+2026-11-28 14:27:27 [INFO] [hadoop_analytics:command_executor.py:92] Command finished in 64.61s with exit code 0
+2026-11-28 14:27:27 [INFO] [hadoop_analytics:mapreduce_service.py:167] Captured YARN application ID for job_1795856182_2824: application_1795855503340_0001
+2026-11-28 14:27:27 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/local/hadoop/bin/hdfs dfs -test -e /user/abhijit/wordcount/output/job_1795856182_2824
+2026-11-28 14:27:33 [INFO] [hadoop_analytics:command_executor.py:92] Command finished in 5.47s with exit code 0
+2026-11-28 14:27:33 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/local/hadoop/bin/hdfs dfs -cat /user/abhijit/wordcount/output/job_1795856182_2824/part-*
+2026-11-28 14:27:41 [INFO] [hadoop_analytics:command_executor.py:92] Command finished in 8.02s with exit code 0
+2026-11-28 14:27:41 [INFO] [hadoop_analytics:mapreduce_service.py:226] Job job_1795856182_2824 completed successfully in 64.80s! Words: 11 total, 7 unique.
+2026-11-28 19:33:20 [WARNING] [hadoop_analytics:main.py:69] HTTP 404 on /api/jobs/job_1795329853_0001/result: Job job_1795329853_0001 not found.
+2026-11-28 19:33:20 [WARNING] [hadoop_analytics:main.py:69] HTTP 404 on /api/jobs/job_1795329853_0001/result: Job job_1795329853_0001 not found.
+2026-11-28 20:05:39 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/lib/jvm/java-11-openjdk-amd64/bin/jps
+2026-11-28 20:05:40 [INFO] [hadoop_analytics:command_executor.py:92] Command finished in 0.67s with exit code 0
+2026-11-28 20:05:40 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/local/hadoop/bin/hadoop version
+2026-11-28 20:05:41 [INFO] [hadoop_analytics:command_executor.py:92] Command finished in 0.85s with exit code 0
+2026-11-28 20:05:41 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/lib/jvm/java-11-openjdk-amd64/bin/jps
+2026-11-28 20:05:41 [INFO] [hadoop_analytics:command_executor.py:92] Command finished in 0.36s with exit code 0
+2026-11-28 20:05:41 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/local/hadoop/bin/hadoop version
+2026-11-28 20:05:42 [INFO] [hadoop_analytics:command_executor.py:92] Command finished in 1.00s with exit code 0
+2026-11-28 20:05:50 [WARNING] [hadoop_analytics:main.py:69] HTTP 404 on /api/analytics/word-frequency/all: Job all not found.
+2026-11-28 20:05:50 [WARNING] [hadoop_analytics:main.py:69] HTTP 404 on /api/analytics/word-frequency/all: Job all not found.
+2026-11-28 21:20:48 [INFO] [hadoop_analytics:upload.py:67] Dataset dataset_1795881048_94a93c (demo.txt) uploaded successfully.
+2026-11-28 21:20:48 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/local/hadoop/bin/hdfs dfs -mkdir -p /user/abhijit/wordcount/input
+2026-11-28 21:21:00 [INFO] [hadoop_analytics:command_executor.py:92] Command finished in 11.50s with exit code 0
+2026-11-28 21:21:00 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/local/hadoop/bin/hdfs dfs -test -e /user/abhijit/wordcount/input/dataset_1795881048_94a93c_demo.txt
+2026-11-28 21:21:08 [INFO] [hadoop_analytics:command_executor.py:92] Command finished in 8.14s with exit code 1
+2026-11-28 21:21:08 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/local/hadoop/bin/hdfs dfs -put /media/sf_Word-Count-Analysis/backend/uploads/dataset_1795881048_94a93c_demo.txt /user/abhijit/wordcount/input/dataset_1795881048_94a93c_demo.txt
+2026-11-28 21:21:15 [INFO] [hadoop_analytics:command_executor.py:92] Command finished in 7.43s with exit code 0
+2026-11-28 21:21:15 [INFO] [hadoop_analytics:hdfs_service.py:72] Successfully uploaded /media/sf_Word-Count-Analysis/backend/uploads/dataset_1795881048_94a93c_demo.txt to HDFS: /user/abhijit/wordcount/input/dataset_1795881048_94a93c_demo.txt
+2026-11-28 21:21:16 [INFO] [hadoop_analytics:mapreduce_service.py:99] Starting MapReduce execution task for job_1795881075_5842...
+2026-11-28 21:21:16 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/local/hadoop/bin/hadoop jar /usr/local/hadoop/share/hadoop/tools/lib/hadoop-streaming-3.3.6.jar -files /home/abhijit-das/mapreduce-wordcount/mapper.py,/home/abhijit-das/mapreduce-wordcount/reducer.py -mapper...
+2026-11-28 21:21:49 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/lib/jvm/java-11-openjdk-amd64/bin/jps
+2026-11-28 21:21:55 [INFO] [hadoop_analytics:command_executor.py:92] Command finished in 6.62s with exit code 0
+2026-11-28 21:21:55 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/local/hadoop/bin/hadoop version
+2026-11-28 21:22:02 [INFO] [hadoop_analytics:command_executor.py:92] Command finished in 6.41s with exit code 130
+2026-11-28 21:22:02 [INFO] [hadoop_analytics:main.py:44] Shutting down Hadoop Analytics API gracefully.
+2026-11-28 21:22:20 [INFO] [hadoop_analytics:main.py:27] Starting Hadoop Analytics API v1.0.0...
+2026-11-28 21:22:20 [INFO] [hadoop_analytics:database.py:35] Initializing database tables...
+2026-11-28 21:22:20 [INFO] [hadoop_analytics:database.py:37] Database tables initialized successfully.
+2026-11-28 21:22:20 [WARNING] [hadoop_analytics:main.py:40] Reconciling 1 stale job(s) found in RUNNING/QUEUED state on startup.
+2026-11-28 21:22:21 [INFO] [hadoop_analytics:main.py:50] HADOOP_HOME configured as: /usr/local/hadoop
+2026-11-28 21:22:21 [INFO] [hadoop_analytics:main.py:51] JAVA_HOME configured as: /usr/lib/jvm/java-11-openjdk-amd64
+2026-11-28 21:22:21 [INFO] [hadoop_analytics:main.py:52] HDFS URI: hdfs://localhost:9000 | User Dir: /user/abhijit
+2026-11-28 21:23:13 [INFO] [hadoop_analytics:upload.py:67] Dataset dataset_1795881193_85372c (demo.txt) uploaded successfully.
+2026-11-28 21:23:13 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/local/hadoop/bin/hdfs dfs -mkdir -p /user/abhijit/wordcount/input
+2026-11-28 21:23:27 [INFO] [hadoop_analytics:command_executor.py:92] Command finished in 13.35s with exit code 0
+2026-11-28 21:23:27 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/local/hadoop/bin/hdfs dfs -test -e /user/abhijit/wordcount/input/dataset_1795881193_85372c_demo.txt
+2026-11-28 21:23:34 [INFO] [hadoop_analytics:command_executor.py:92] Command finished in 7.76s with exit code 1
+2026-11-28 21:23:34 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/local/hadoop/bin/hdfs dfs -put /media/sf_Word-Count-Analysis/backend/uploads/dataset_1795881193_85372c_demo.txt /user/abhijit/wordcount/input/dataset_1795881193_85372c_demo.txt
+2026-11-28 21:23:43 [INFO] [hadoop_analytics:command_executor.py:92] Command finished in 8.80s with exit code 0
+2026-11-28 21:23:43 [INFO] [hadoop_analytics:hdfs_service.py:72] Successfully uploaded /media/sf_Word-Count-Analysis/backend/uploads/dataset_1795881193_85372c_demo.txt to HDFS: /user/abhijit/wordcount/input/dataset_1795881193_85372c_demo.txt
+2026-11-28 21:23:44 [INFO] [hadoop_analytics:mapreduce_service.py:99] Starting MapReduce execution task for job_1795881223_3839...
+2026-11-28 21:23:44 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/local/hadoop/bin/hadoop jar /usr/local/hadoop/share/hadoop/tools/lib/hadoop-streaming-3.3.6.jar -files /home/abhijit-das/mapreduce-wordcount/mapper.py,/home/abhijit-das/mapreduce-wordcount/reducer.py -mapper...
+2026-11-28 21:24:56 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/lib/jvm/java-11-openjdk-amd64/bin/jps
+2026-11-28 21:25:03 [INFO] [hadoop_analytics:command_executor.py:92] Command finished in 7.21s with exit code 0
+2026-11-28 21:25:03 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/local/hadoop/bin/hadoop version
+2026-11-28 21:25:08 [INFO] [hadoop_analytics:command_executor.py:92] Command finished in 4.86s with exit code 0
+2026-11-28 21:25:08 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/local/hadoop/bin/hdfs dfsadmin -report
+2026-11-28 21:25:09 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/lib/jvm/java-11-openjdk-amd64/bin/jps
+2026-11-28 21:25:12 [INFO] [hadoop_analytics:command_executor.py:92] Command finished in 2.49s with exit code 0
+2026-11-28 21:25:12 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/local/hadoop/bin/hadoop version
+2026-11-28 21:25:17 [INFO] [hadoop_analytics:command_executor.py:92] Command finished in 5.49s with exit code 0
+2026-11-28 21:25:17 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/local/hadoop/bin/hdfs dfsadmin -report
+2026-11-28 21:25:21 [INFO] [hadoop_analytics:command_executor.py:92] Command finished in 13.22s with exit code 0
+2026-11-28 21:25:21 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/local/hadoop/bin/yarn node -list -all
+2026-11-28 21:25:21 [INFO] [hadoop_analytics:command_executor.py:92] Command finished in 97.29s with exit code 0
+2026-11-28 21:25:21 [INFO] [hadoop_analytics:mapreduce_service.py:167] Captured YARN application ID for job_1795881223_3839: application_1795855503340_0003
+2026-11-28 21:25:21 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/local/hadoop/bin/hdfs dfs -test -e /user/abhijit/wordcount/output/job_1795881223_3839
+2026-11-28 21:25:33 [ERROR] [hadoop_analytics:command_executor.py:65] Command timed out after 15 seconds: /usr/local/hadoop/bin/hdfs
+2026-11-28 21:25:33 [ERROR] [hadoop_analytics:command_executor.py:116] Subprocess execution error: Command execution timed out after 15s: /usr/local/hadoop/bin/hdfs
+Traceback (most recent call last):
+  File "/usr/lib/python3.14/asyncio/tasks.py", line 488, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/usr/lib/python3.14/asyncio/subprocess.py", line 201, in communicate
+    stdin, stdout, stderr = await tasks.gather(stdin, stdout, stderr)
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/asyncio/subprocess.py", line 181, in _read_stream
+    output = await stream.read()
+             ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/asyncio/streams.py", line 723, in read
+    block = await self.read(self._limit)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/asyncio/streams.py", line 730, in read
+    await self._wait_for_data('read')
+  File "/usr/lib/python3.14/asyncio/streams.py", line 539, in _wait_for_data
+    await self._waiter
+asyncio.exceptions.CancelledError
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/media/sf_Word-Count-Analysis/backend/app/utils/command_executor.py", line 61, in execute_command
+    stdout_bytes, stderr_bytes = await asyncio.wait_for(
+                                 ^^^^^^^^^^^^^^^^^^^^^^^
+        proc.communicate(), timeout=timeout
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/usr/lib/python3.14/asyncio/tasks.py", line 487, in wait_for
+    async with timeouts.timeout(timeout):
+               ~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "/usr/lib/python3.14/asyncio/timeouts.py", line 114, in __aexit__
+    raise TimeoutError from exc_val
+TimeoutError
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/media/sf_Word-Count-Analysis/backend/app/utils/command_executor.py", line 71, in execute_command
+    raise TimeoutError(f"Command execution timed out after {timeout}s: {cmd[0]}")
+TimeoutError: Command execution timed out after 15s: /usr/local/hadoop/bin/hdfs
+2026-11-28 21:25:33 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/local/hadoop/bin/yarn node -list -all
+2026-11-28 21:25:34 [INFO] [hadoop_analytics:command_executor.py:92] Command finished in 13.30s with exit code 0
+2026-11-28 21:25:36 [INFO] [hadoop_analytics:command_executor.py:92] Command finished in 14.96s with exit code 0
+2026-11-28 21:25:36 [INFO] [hadoop_analytics:command_executor.py:48] Executing command: /usr/local/hadoop/bin/hdfs dfs -cat /user/abhijit/wordcount/output/job_1795881223_3839/part-*
+2026-11-28 21:25:41 [INFO] [hadoop_analytics:command_executor.py:92] Command finished in 7.85s with exit code 0
+2026-11-28 21:25:45 [INFO] [hadoop_analytics:command_executor.py:92] Command finished in 8.50s with exit code 0
+2026-11-28 21:25:45 [INFO] [hadoop_analytics:mapreduce_service.py:226] Job job_1795881223_3839 completed successfully in 97.70s! Words: 11 total, 7 unique.
+2026-11-28 21:53:08 [INFO] [hadoop_analytics:main.py:61] Shutting down Hadoop Analytics API gracefully.
