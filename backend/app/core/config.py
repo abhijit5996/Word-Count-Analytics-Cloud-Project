@@ -54,6 +54,13 @@ class Settings(BaseSettings):
     HDFS_INPUT_DIR: str = "/user/abhijit/wordcount/input"
     HDFS_OUTPUT_DIR: str = "/user/abhijit/wordcount/output"
 
+    # Hadoop daemon web endpoints (localhost for a local pseudo-distributed install)
+    HADOOP_NAMENODE_HOST: str = "localhost"
+    HADOOP_DATANODE_HOST: str = "localhost"
+    HADOOP_SECONDARYNAMENODE_HOST: str = "localhost"
+    YARN_RESOURCEMANAGER_HOST: str = "localhost"
+    YARN_NODEMANAGER_HOST: str = "localhost"
+
     # Hadoop Streaming JAR
     HADOOP_STREAMING_JAR: str = (
         "/usr/local/hadoop/share/hadoop/tools/lib/hadoop-streaming-3.3.6.jar"

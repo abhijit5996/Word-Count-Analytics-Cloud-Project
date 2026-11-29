@@ -55,8 +55,11 @@ async def get_hadoop_health():
     hdfs_bin = settings.get_hdfs_bin()
     yarn_bin = settings.get_yarn_bin()
 
-    jps_procs = await cluster_service.get_jps_processes()
+    daemons = await cluster_service.get_daemon_status()
     version_str = await cluster_service.get_hadoop_version()
+    active_daemons = [
+        daemon["name"] for daemon in daemons if daemon["status"] == "RUNNING"
+    ]
 
     return {
         "success": True,
@@ -68,6 +71,6 @@ async def get_hadoop_health():
             "yarn": yarn_bin,
         },
         "version": version_str,
-        "active_daemons": list(jps_procs.keys()),
-        "single_node_ready": len(jps_procs) > 0,
+        "active_daemons": active_daemons,
+        "single_node_ready": bool(daemons) and len(active_daemons) == len(daemons),
     }

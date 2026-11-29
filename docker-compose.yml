@@ -1,0 +1,185 @@
+services:
+  namenode:
+    image: wordcount-hadoop:3.3.6
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: hadoop
+    command: ["namenode"]
+    restart: unless-stopped
+    volumes:
+      - namenode_data:/hadoop/dfs/name
+    networks:
+      - analytics
+    healthcheck:
+      test: ["CMD-SHELL", "hdfs dfs -ls / >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 60s
+
+  datanode:
+    image: wordcount-hadoop:3.3.6
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: hadoop
+    command: ["datanode"]
+    restart: unless-stopped
+    depends_on:
+      namenode:
+        condition: service_healthy
+    volumes:
+      - datanode_data:/hadoop/dfs/data
+    networks:
+      - analytics
+    healthcheck:
+      test: ["CMD-SHELL", "hdfs dfsadmin -report 2>/dev/null | grep -q 'Live datanodes (1)'"]
+      interval: 10s
+      timeout: 15s
+      retries: 30
+      start_period: 45s
+
+  secondarynamenode:
+    image: wordcount-hadoop:3.3.6
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: hadoop
+    command: ["secondarynamenode"]
+    restart: unless-stopped
+    depends_on:
+      namenode:
+        condition: service_healthy
+    volumes:
+      - secondarynamenode_data:/hadoop/dfs/namesecondary
+    networks:
+      - analytics
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9868/"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 45s
+
+  resourcemanager:
+    image: wordcount-hadoop:3.3.6
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: hadoop
+    command: ["resourcemanager"]
+    restart: unless-stopped
+    networks:
+      - analytics
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8088/ws/v1/cluster/info"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 45s
+
+  nodemanager:
+    image: wordcount-hadoop:3.3.6
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: hadoop
+    command: ["nodemanager"]
+    restart: unless-stopped
+    depends_on:
+      namenode:
+        condition: service_healthy
+      resourcemanager:
+        condition: service_healthy
+    volumes:
+      - yarn_data:/hadoop/yarn
+    networks:
+      - analytics
+    healthcheck:
+      test: ["CMD-SHELL", "yarn node -list -all 2>/dev/null | grep -q RUNNING"]
+      interval: 15s
+      timeout: 15s
+      retries: 30
+      start_period: 60s
+
+  api:
+    image: wordcount-api:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: api
+    restart: unless-stopped
+    init: true
+    env_file:
+      - .env
+    environment:
+      HADOOP_USER_NAME: abhijit
+    depends_on:
+      namenode:
+        condition: service_healthy
+      datanode:
+        condition: service_healthy
+      secondarynamenode:
+        condition: service_healthy
+      resourcemanager:
+        condition: service_healthy
+      nodemanager:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    volumes:
+      - api_data:/app/data
+      - api_uploads:/app/uploads
+      - api_logs:/app/logs
+      - api_results:/app/results
+    networks:
+      - analytics
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD
+        - python3
+        - -c
+        - 'import json,urllib.request; d=json.load(urllib.request.urlopen("http://127.0.0.1:8000/api/health/hadoop", timeout=5)); raise SystemExit(0 if d["single_node_ready"] else 1)'
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 45s
+
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["production"]
+    restart: unless-stopped
+    env_file:
+      - .env
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - analytics
+
+networks:
+  analytics:
+    driver: bridge
+
+volumes:
+  namenode_data:
+  datanode_data:
+  secondarynamenode_data:
+  yarn_data:
+  api_data:
+  api_uploads:
+  api_logs:
+  api_results:
+  caddy_data:
+  caddy_config:

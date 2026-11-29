@@ -1,7 +1,11 @@
 import axios from 'axios';
 
 // API Client pointing to FastAPI backend running on Ubuntu VM
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
+const configuredApiUrl = import.meta.env.VITE_API_URL;
+if (import.meta.env.PROD && !configuredApiUrl) {
+  throw new Error('VITE_API_URL must be set to the deployed API base URL before building for production.');
+}
+const API_BASE_URL = configuredApiUrl || 'http://localhost:8000/api';
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,

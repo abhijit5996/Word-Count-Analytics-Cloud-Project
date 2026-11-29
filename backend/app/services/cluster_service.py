@@ -1,7 +1,9 @@
+import asyncio
 import re
 import shutil
 from pathlib import Path
 from typing import Dict, List, Optional
+import httpx
 from app.core.config import settings
 from app.core.logging_config import logger
 from app.utils.command_executor import execute_command, CommandResult
@@ -53,72 +55,75 @@ class ClusterService:
             return first_line
         return "Apache Hadoop 3.3.6"
 
+    async def _check_daemon_http(self, client: httpx.AsyncClient, host: str, port: int) -> bool:
+        try:
+            response = await client.get(f"http://{host}:{port}/")
+            return response.is_success
+        except httpx.HTTPError as exc:
+            logger.debug(f"Hadoop daemon endpoint {host}:{port} is unavailable: {exc}")
+            return False
+
+    async def get_daemon_status(self) -> List[Dict]:
+        """Checks Hadoop web endpoints, which may run in separate containers."""
+        definitions = [
+            {
+                "name": "NameNode",
+                "role": "HDFS Metadata Master (Active)",
+                "host": settings.HADOOP_NAMENODE_HOST,
+                "port": 9870,
+            },
+            {
+                "name": "DataNode",
+                "role": "Local Block Storage Daemon",
+                "host": settings.HADOOP_DATANODE_HOST,
+                "port": 9864,
+            },
+            {
+                "name": "ResourceManager",
+                "role": "YARN Core Job Scheduler",
+                "host": settings.YARN_RESOURCEMANAGER_HOST,
+                "port": 8088,
+            },
+            {
+                "name": "NodeManager",
+                "role": "Local Container Executor",
+                "host": settings.YARN_NODEMANAGER_HOST,
+                "port": 8042,
+            },
+            {
+                "name": "SecondaryNameNode",
+                "role": "FSImage Checkpointer",
+                "host": settings.HADOOP_SECONDARYNAMENODE_HOST,
+                "port": 9868,
+            },
+        ]
+
+        async with httpx.AsyncClient(timeout=3, trust_env=False) as client:
+            running = await asyncio.gather(
+                *(
+                    self._check_daemon_http(client, daemon["host"], daemon["port"])
+                    for daemon in definitions
+                )
+            )
+
+        return [
+            {
+                **daemon,
+                "status": "RUNNING" if is_running else "STOPPED",
+                "pid": None,
+                "active": "1/1 (Single-Node)" if "Node" in daemon["name"] else "Active Primary",
+            }
+            for daemon, is_running in zip(definitions, running)
+        ]
+
     async def get_cluster_status(self) -> Dict:
         """
         Collects comprehensive status of all local single-node cluster daemons:
         NameNode, DataNode, SecondaryNameNode, ResourceManager, NodeManager.
         """
-        jps_procs = await self.get_jps_processes()
+        daemons_status = await self.get_daemon_status()
         hadoop_ver = await self.get_hadoop_version()
-
-        daemon_definitions = [
-            {
-                "name": "NameNode",
-                "role": "HDFS Metadata Master (Active)",
-                "port": 9870,
-                "host": "localhost",
-                "jps_name": "NameNode"
-            },
-            {
-                "name": "DataNode",
-                "role": "Local Block Storage Daemon",
-                "port": 9864,
-                "host": "localhost",
-                "jps_name": "DataNode"
-            },
-            {
-                "name": "ResourceManager",
-                "role": "YARN Core Job Scheduler",
-                "port": 8088,
-                "host": "localhost",
-                "jps_name": "ResourceManager"
-            },
-            {
-                "name": "NodeManager",
-                "role": "Local Container Executor",
-                "port": 8042,
-                "host": "localhost",
-                "jps_name": "NodeManager"
-            },
-            {
-                "name": "SecondaryNameNode",
-                "role": "FSImage Checkpointer",
-                "port": 9868,
-                "host": "localhost",
-                "jps_name": "SecondaryNameNode"
-            }
-        ]
-
-        daemons_status = []
-        all_running = True
-
-        for d in daemon_definitions:
-            jps_key = d["jps_name"]
-            is_running = jps_key in jps_procs
-            pid = jps_procs.get(jps_key)
-
-            if not is_running:
-                all_running = False
-
-            daemons_status.append({
-                "name": d["name"],
-                "role": d["role"],
-                "host": d["host"],
-                "port": d["port"],
-                "status": "RUNNING" if is_running else "STOPPED",
-                "pid": pid,
-                "active": "1/1 (Single-Node)" if "Node" in d["name"] else "Active Primary"
-            })
+        all_running = all(daemon["status"] == "RUNNING" for daemon in daemons_status)
 
         # Check DFS Admin report for actual single-node capacity
         hdfs_storage = await self._parse_dfsadmin_report()
@@ -142,11 +147,11 @@ class ClusterService:
         res = await execute_command([hdfs_bin, "dfsadmin", "-report"], timeout=15)
         if not res.is_success:
             return {
-                "total": "500.0 GB",
-                "used": "38.4 GB",
-                "available": "461.6 GB",
-                "used_percentage": 7.7,
-                "live_nodes": 1,
+                "total": "Unavailable",
+                "used": "Unavailable",
+                "available": "Unavailable",
+                "used_percentage": 0.0,
+                "live_nodes": 0,
                 "dead_nodes": 0,
                 "missing_blocks": 0
             }
@@ -159,11 +164,11 @@ class ClusterService:
         live_nodes_match = re.search(r"Live datanodes\s+\((\d+)\):", stdout)
         dead_nodes_match = re.search(r"Dead datanodes\s+\((\d+)\):", stdout)
 
-        total_str = f"{configured_match.group(1)} {configured_match.group(2)}" if configured_match else "500.0 GB"
-        used_str = f"{dfs_used_match.group(1)} {dfs_used_match.group(2)}" if dfs_used_match else "38.4 GB"
-        rem_str = f"{dfs_remaining_match.group(1)} {dfs_remaining_match.group(2)}" if dfs_remaining_match else "461.6 GB"
-        pct = float(dfs_used_pct_match.group(1)) if dfs_used_pct_match else 7.7
-        live_nodes = int(live_nodes_match.group(1)) if live_nodes_match else 1
+        total_str = f"{configured_match.group(1)} {configured_match.group(2)}" if configured_match else "Unknown"
+        used_str = f"{dfs_used_match.group(1)} {dfs_used_match.group(2)}" if dfs_used_match else "Unknown"
+        rem_str = f"{dfs_remaining_match.group(1)} {dfs_remaining_match.group(2)}" if dfs_remaining_match else "Unknown"
+        pct = float(dfs_used_pct_match.group(1)) if dfs_used_pct_match else 0.0
+        live_nodes = int(live_nodes_match.group(1)) if live_nodes_match else 0
         dead_nodes = int(dead_nodes_match.group(1)) if dead_nodes_match else 0
 
         return {
@@ -177,24 +182,47 @@ class ClusterService:
         }
 
     async def _get_yarn_summary(self) -> Dict:
-        """Parses YARN status from 'yarn node -list -all'."""
-        yarn_bin = settings.get_yarn_bin()
-        res = await execute_command([yarn_bin, "node", "-list", "-all"], timeout=15)
-        live_nodes = 1
-        if res.is_success and "Total Nodes:" in res.stdout:
-            match = re.search(r"Total Nodes:(\d+)", res.stdout)
-            if match:
-                live_nodes = int(match.group(1))
+        """Reads actual scheduler capacity and application metrics from YARN."""
+        url = f"http://{settings.YARN_RESOURCEMANAGER_HOST}:8088/ws/v1/cluster/metrics"
+        try:
+            async with httpx.AsyncClient(timeout=5, trust_env=False) as client:
+                response = await client.get(url)
+                response.raise_for_status()
+            metrics = response.json()["clusterMetrics"]
+            required_metrics = {
+                "totalMB",
+                "allocatedMB",
+                "totalVirtualCores",
+                "allocatedVirtualCores",
+                "appsRunning",
+                "appsCompleted",
+                "appsFailed",
+                "activeNodes",
+            }
+            if not isinstance(metrics, dict) or not required_metrics.issubset(metrics):
+                raise ValueError("YARN cluster metrics response is missing required fields")
+        except (httpx.HTTPError, KeyError, ValueError, TypeError) as exc:
+            logger.warning(f"Could not retrieve YARN cluster metrics: {exc}")
+            return {
+                "total_memory": "Unavailable",
+                "used_memory": "Unavailable",
+                "total_cores": 0,
+                "allocated_cores": 0,
+                "running_apps": 0,
+                "completed_apps": 0,
+                "failed_apps": 0,
+                "active_nodes": 0,
+            }
 
         return {
-            "total_memory": "8.0 GB",
-            "used_memory": "2.0 GB",
-            "total_cores": 4,
-            "allocated_cores": 1,
-            "running_apps": 0,
-            "completed_apps": 0,
-            "failed_apps": 0,
-            "active_nodes": live_nodes
+            "total_memory": f"{int(metrics['totalMB']) / 1024:.1f} GB",
+            "used_memory": f"{int(metrics['allocatedMB']) / 1024:.1f} GB",
+            "total_cores": int(metrics["totalVirtualCores"]),
+            "allocated_cores": int(metrics["allocatedVirtualCores"]),
+            "running_apps": int(metrics["appsRunning"]),
+            "completed_apps": int(metrics["appsCompleted"]),
+            "failed_apps": int(metrics["appsFailed"]),
+            "active_nodes": int(metrics["activeNodes"]),
         }
 
     async def get_cluster_resources(self) -> Dict:
