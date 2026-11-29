@@ -2,20 +2,20 @@
 
 ## Architecture
 
-The existing React/Vite dashboard remains hosted separately (for example, on Vercel). Its API client calls the existing FastAPI routes; the backend continues to upload files, submit Hadoop Streaming jobs to YARN, read the results from HDFS, and store job/analytics data in SQLite.
+The existing React/Vite dashboard is built into a static Nginx image and deployed on the Azure VM alongside the FastAPI backend and Hadoop cluster. Caddy terminates HTTPS on the VM domain, serves the frontend, and routes the existing `/api` endpoints to FastAPI.
 
 ```text
-Vercel React app
-    └── HTTPS: VITE_API_URL=https://<API_DOMAIN>/api
-          └── Caddy (production profile; TLS termination)
-                └── FastAPI API container
-                      ├── Hadoop CLI / Hadoop Streaming 3.3.6
-                      ├── NameNode ── DataNode (persistent HDFS volumes)
-                      ├── SecondaryNameNode (persistent checkpoint volume)
-                      └── ResourceManager ── NodeManager (YARN)
+Browser: https://<API_DOMAIN>
+    └── Caddy (production profile; TLS termination)
+          ├── / and frontend routes ──> React/Vite static frontend (Nginx)
+          └── /api/* ────────────────> FastAPI API
+                                         ├── Hadoop CLI / Hadoop Streaming 3.3.6
+                                         ├── NameNode ── DataNode (persistent HDFS volumes)
+                                         ├── SecondaryNameNode (persistent checkpoint volume)
+                                         └── ResourceManager ── NodeManager (YARN)
 ```
 
-Hadoop daemons run in separate containers on a private Docker bridge network. Hadoop ports are not published on the VM. The API is published only on the VM loopback interface for local diagnostics; production traffic reaches it through Caddy on ports 80/443. Caddy and its production profile are required for an HTTPS API endpoint usable by an HTTPS Vercel site.
+The frontend, API, and Hadoop daemons run in separate containers on a Docker bridge network. Hadoop ports are not published on the VM. The frontend and API are bound to VM loopback ports for diagnostics; public traffic goes through Caddy on ports 80/443. The frontend uses the same-origin relative API base `/api`, so no separate frontend host or public API port is required.
 
 This is a single-node Hadoop cluster, not a highly available or multi-worker deployment. HDFS replication is set to one. Use an Azure VM with at least 4 vCPUs and 8 GB RAM for this configuration.
 
@@ -23,12 +23,13 @@ This is a single-node Hadoop cluster, not a highly available or multi-worker dep
 
 | File/service | Purpose |
 |---|---|
-| [`Dockerfile`](./Dockerfile) | Multi-target image: Ubuntu 22.04, OpenJDK 11, Hadoop 3.3.6, and the FastAPI runtime. |
-| [`docker-compose.yml`](./docker-compose.yml) | API, NameNode, DataNode, SecondaryNameNode, ResourceManager, NodeManager, health checks, and volumes. |
+| [`Dockerfile`](./Dockerfile) | Multi-target builds for the React/Nginx frontend, FastAPI/Hadoop client, and Hadoop 3.3.6 daemons. |
+| [`docker-compose.yml`](./docker-compose.yml) | Frontend, API, NameNode, DataNode, SecondaryNameNode, ResourceManager, NodeManager, health checks, and volumes. |
 | [`docker/hadoop/conf/`](./docker/hadoop/conf/) | Hadoop core, HDFS, YARN, MapReduce, and Java configuration. |
 | [`docker/hadoop/entrypoint.sh`](./docker/hadoop/entrypoint.sh) | Formats an empty NameNode volume once and starts one foreground Hadoop daemon per container. |
 | [`docker/mapreduce/`](./docker/mapreduce/) | Project-local Python mapper and reducer shipped with each Streaming job. |
-| [`docker/Caddyfile`](./docker/Caddyfile) | Production HTTPS reverse proxy to FastAPI. |
+| [`docker/nginx.conf`](./docker/nginx.conf) | Serves the built React app and proxies local `/api` requests to FastAPI. |
+| [`docker/Caddyfile`](./docker/Caddyfile) | Production HTTPS router for the frontend and FastAPI. |
 | [`.dockerignore`](./.dockerignore) | Excludes credentials, VCS data, local dependencies, caches, and generated data from the build context. |
 | [`.env.example`](./.env.example) | Safe Compose/application configuration template; contains no credentials. |
 
@@ -36,15 +37,16 @@ Compose services:
 
 | Service | Role | Published ports |
 |---|---|---|
+| `frontend` | Production React/Vite build served by Nginx | `127.0.0.1:${FRONTEND_PORT:-3000}` only |
 | `api` | FastAPI, Hadoop client/Streaming JAR, SQLite, uploads and result parsing | `127.0.0.1:${API_PORT:-8000}` only |
 | `namenode` | HDFS metadata and RPC | None |
 | `datanode` | HDFS block storage | None |
 | `secondarynamenode` | HDFS checkpoints | None |
 | `resourcemanager` | YARN scheduler | None |
 | `nodemanager` | YARN worker and MapReduce containers | None |
-| `caddy` | Optional production TLS reverse proxy (`production` profile) | TCP 80/443 and UDP 443 |
+| `caddy` | Production TLS proxy and router (`production` profile) | TCP 80/443 and UDP 443 |
 
-Named Docker volumes persist HDFS metadata, HDFS blocks, SecondaryNameNode checkpoints, YARN local data, the SQLite database, uploads, logs, results, and Caddy certificates. Do not use `docker compose down -v` unless you intend to delete that data.
+The production profile runs eight containers: frontend, API, five Hadoop services, and Caddy. Named Docker volumes persist HDFS metadata, HDFS blocks, SecondaryNameNode checkpoints, YARN local data, the SQLite database, uploads, logs, results, and Caddy certificates. Do not use `docker compose down -v` unless you intend to delete that data.
 
 ## Environment and frontend configuration
 
@@ -56,20 +58,15 @@ cp .env.example .env
 
 Set at least:
 
-- `CORS_ORIGINS`: JSON list of exact browser origins (scheme and hostname, no trailing slash), e.g. `["https://your-project.vercel.app"]`.
+- `CORS_ORIGINS`: JSON list of exact browser origins (scheme and hostname, no trailing slash). The example includes the VM site and local frontend development origins.
 - `API_DOMAIN`: `word-count-analytics.eastasia.cloudapp.azure.com`; needed for the production Caddy profile.
-- `API_PORT`: optional host-loopback port for local API diagnostics (default `8000`).
+- `VITE_API_URL`: keep `/api`; it is embedded in the frontend image at build time.
+- `FRONTEND_PORT` and `API_PORT`: optional host-loopback diagnostic ports (defaults `3000` and `8000`).
 - Hadoop paths and service hostnames in the example are the container defaults; normally leave them unchanged.
 
 Never put credentials in the Dockerfile or image. `.dockerignore` excludes `.env` files from image builds. Compose reads the root `.env` at runtime.
 
-In Vercel, add the build environment variable:
-
-```text
-VITE_API_URL=https://word-count-analytics.eastasia.cloudapp.azure.com/api
-```
-
-Set this value in Vercel and redeploy the frontend. Development retains the existing `http://localhost:8000/api` fallback; production builds fail clearly if `VITE_API_URL` is missing. The response formats and `/api` endpoints are unchanged.
+The production frontend and API share one HTTPS origin. Vite development requests to `/api` are proxied to `http://localhost:8000`; the production image uses the same `/api` base through Caddy.
 
 ## Local Docker setup
 
@@ -77,15 +74,14 @@ Install Docker Engine with the Compose plugin for your operating system. On Wind
 
 ```bash
 cp .env.example .env
-# Edit CORS_ORIGINS for the local Vite origin, e.g. http://localhost:5173
 docker compose config
 docker compose up --build -d
 docker compose ps
 ```
 
-The backend is available at `http://localhost:8000`; its existing health endpoint is `http://localhost:8000/api/health`. Start the existing frontend separately with `npm install` and `npm run dev`. The Hadoop services have no host-published ports.
+The frontend is available at `http://localhost:3000` and FastAPI diagnostics at `http://localhost:8000`. The frontend container proxies `/api` to FastAPI, so the complete application works locally without starting a separate Vite process. Hadoop services have no host-published ports.
 
-To access a local API from another device, do not expose the API port directly; configure a TLS reverse proxy and restrict inbound network access.
+For frontend development outside Docker, stop the frontend container to free port 3000, then run `npm install` and `npm run dev`; the Vite proxy forwards `/api` to the backend on port 8000.
 
 ## Azure Ubuntu VM deployment
 
@@ -123,8 +119,8 @@ To access a local API from another device, do not expose the API port directly; 
    nano .env
    ```
 
-   Set `API_DOMAIN` to the DNS name pointing at the VM and `CORS_ORIGINS` to the deployed Vercel origin. Keep `DEBUG=false`.
-6. Build and start Hadoop, the API, and the HTTPS proxy:
+   Set `API_DOMAIN` to `word-count-analytics.eastasia.cloudapp.azure.com`, set `CORS_ORIGINS` to include `https://word-count-analytics.eastasia.cloudapp.azure.com`, and keep `VITE_API_URL=/api` and `DEBUG=false`.
+6. Build and start the frontend, API, Hadoop services, and HTTPS proxy:
 
    ```bash
    docker compose config
@@ -132,16 +128,16 @@ To access a local API from another device, do not expose the API port directly; 
    docker compose ps
    ```
 
-   The first image build downloads Hadoop 3.3.6. The first NameNode start formats only a new empty metadata volume; subsequent starts reuse the persisted volume.
-7. Set Vercel's `VITE_API_URL` to `https://<API_DOMAIN>/api` and redeploy. Confirm DNS resolves to the VM and the Caddy certificate is issued.
+   The first image build downloads dependencies, React packages, and Hadoop 3.3.6. The first NameNode start formats only a new empty metadata volume; subsequent starts reuse the persisted volume.
+7. Confirm DNS resolves to the VM and Caddy obtains a certificate, then open `https://word-count-analytics.eastasia.cloudapp.azure.com`.
 
 ### Ports and exposure
 
 | Port | Access |
 |---|---|
 | 22/TCP | Azure NSG: restrict to trusted administrator IPs. |
-| 80/TCP, 443/TCP | Azure NSG: public web traffic to Caddy; HTTPS is the frontend API endpoint. |
-| 8000/TCP | Not public; FastAPI is bound to `127.0.0.1` on the VM and is also reachable internally by Caddy. |
+| 80/TCP, 443/TCP | Azure NSG: public web traffic to Caddy; HTTPS serves both frontend and API. |
+| 3000/TCP, 8000/TCP | Not public; frontend and FastAPI diagnostics are bound to VM loopback. |
 | 9000, 9870, 9864, 9866, 9868, 8032, 8088, 8042 and other Hadoop ports | Docker-network only; do not publish or open in the NSG. |
 
 ## Operations and troubleshooting
@@ -152,6 +148,8 @@ Run these commands from the repository directory:
 # Status and health
 docker compose ps
 curl -fsS http://127.0.0.1:8000/api/health
+curl -fsS http://127.0.0.1:3000/
+curl -fsS https://word-count-analytics.eastasia.cloudapp.azure.com/
 curl -fsS https://word-count-analytics.eastasia.cloudapp.azure.com/api/health/hadoop
 
 # HDFS and YARN readiness
@@ -160,7 +158,7 @@ docker compose exec resourcemanager yarn node -list -all
 docker compose exec api hdfs dfs -ls /user/abhijit/wordcount/input
 
 # Logs
-docker compose logs --tail=200 api namenode datanode resourcemanager nodemanager
+docker compose logs --tail=200 frontend api namenode datanode resourcemanager nodemanager
 docker compose logs -f
 
 # Restart/stop

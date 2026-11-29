@@ -1,5 +1,7 @@
 # Hadoop Word Count Analytics Platform
 
+For the full Docker Compose deployment of the frontend, FastAPI backend, and Hadoop on an Azure VM, see [DOCKER_DEPLOYMENT.md](./DOCKER_DEPLOYMENT.md).
+
 An enterprise-grade, distributed analytics platform combining a **React.js (Vite + Tailwind CSS)** dashboard with a **Python FastAPI** backend orchestrating **Apache Hadoop 3.3.6 (HDFS & YARN)** MapReduce jobs via Hadoop Streaming.
 
 ---
