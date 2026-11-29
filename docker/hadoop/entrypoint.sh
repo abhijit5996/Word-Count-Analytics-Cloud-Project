@@ -29,6 +29,10 @@ case "$role" in
         output_dir="${HDFS_OUTPUT_DIR:-${user_dir}/wordcount/output}"
         user_name="${HDFS_USER_NAME:-abhijit}"
 
+        hdfs dfs -mkdir -p /tmp/hadoop-yarn/staging
+        hdfs dfs -chmod 1777 /tmp
+        hdfs dfs -chmod 1777 /tmp/hadoop-yarn
+        hdfs dfs -chmod 1777 /tmp/hadoop-yarn/staging
         hdfs dfs -mkdir -p "$user_dir"
         hdfs dfs -mkdir -p "$input_dir"
         hdfs dfs -mkdir -p "$output_dir"
