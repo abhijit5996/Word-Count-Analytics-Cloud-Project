@@ -44,9 +44,10 @@ Compose services:
 | `secondarynamenode` | HDFS checkpoints | None |
 | `resourcemanager` | YARN scheduler | None |
 | `nodemanager` | YARN worker and MapReduce containers | None |
+| `hdfs-init` | One-shot HDFS user-directory creation and ownership setup | None |
 | `caddy` | Production TLS proxy and router (`production` profile) | TCP 80/443 and UDP 443 |
 
-The production profile runs eight containers: frontend, API, five Hadoop services, and Caddy. Named Docker volumes persist HDFS metadata, HDFS blocks, SecondaryNameNode checkpoints, YARN local data, the SQLite database, uploads, logs, results, and Caddy certificates. Do not use `docker compose down -v` unless you intend to delete that data.
+The production profile runs eight long-lived containers plus the one-shot HDFS initializer. Named Docker volumes persist HDFS metadata, HDFS blocks, SecondaryNameNode checkpoints, YARN local data, the SQLite database, uploads, logs, results, and Caddy certificates. Do not use `docker compose down -v` unless you intend to delete that data.
 
 ## Environment and frontend configuration
 
@@ -155,6 +156,8 @@ curl -fsS https://word-count-analytics.eastasia.cloudapp.azure.com/api/health/ha
 # HDFS and YARN readiness
 docker compose exec namenode hdfs dfsadmin -report
 docker compose exec resourcemanager yarn node -list -all
+docker compose logs hdfs-init
+docker compose exec namenode hdfs dfs -ls -d /user/abhijit /user/abhijit/wordcount/input /user/abhijit/wordcount/output
 docker compose exec api hdfs dfs -ls /user/abhijit/wordcount/input
 
 # Logs
@@ -168,6 +171,8 @@ docker compose --profile production up -d
 ```
 
 If a service is unhealthy, inspect its logs and dependencies first. The NameNode formats only when its persistent metadata volume has no `current/VERSION`. Do not remove volumes to troubleshoot unless you accept losing HDFS/database data. If a VM IP or DNS record changes, update DNS; Caddy renews certificates automatically after DNS and ports 80/443 are correct.
+
+The one-shot `hdfs-init` service creates the configured user, input, and output directories as the HDFS superuser, then assigns them to `HDFS_USER_NAME`. The API job user must match this value so uploads and MapReduce output can write to HDFS.
 
 ## Verify an actual Hadoop Streaming word count
 

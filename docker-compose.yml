@@ -103,6 +103,24 @@ services:
       retries: 30
       start_period: 60s
 
+  hdfs-init:
+    image: wordcount-hadoop:3.3.6
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: hadoop
+    command: ["init-hdfs"]
+    restart: "no"
+    env_file:
+      - .env
+    environment:
+      HADOOP_USER_NAME: hadoop
+    depends_on:
+      datanode:
+        condition: service_healthy
+    networks:
+      - analytics
+
   api:
     image: wordcount-api:local
     build:
@@ -114,7 +132,7 @@ services:
     env_file:
       - .env
     environment:
-      HADOOP_USER_NAME: abhijit
+      HADOOP_USER_NAME: ${HDFS_USER_NAME:-abhijit}
     depends_on:
       namenode:
         condition: service_healthy
@@ -126,6 +144,8 @@ services:
         condition: service_healthy
       nodemanager:
         condition: service_healthy
+      hdfs-init:
+        condition: service_completed_successfully
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     volumes:

@@ -50,7 +50,8 @@ class HDFSService:
 
         # Ensure target directory exists
         target_dir = str(Path(hdfs_dest_path).parent).replace("\\", "/")
-        await self.ensure_directory(target_dir)
+        if not await self.ensure_directory(target_dir):
+            return False, f"Could not create HDFS target directory: {target_dir}"
 
         # Check if already exists in HDFS
         exists = await self.test_exists(hdfs_dest_path)

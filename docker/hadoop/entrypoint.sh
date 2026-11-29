@@ -23,8 +23,19 @@ case "$role" in
     nodemanager)
         exec yarn nodemanager
         ;;
+    init-hdfs)
+        user_dir="${HDFS_USER_DIR:-/user/abhijit}"
+        input_dir="${HDFS_INPUT_DIR:-${user_dir}/wordcount/input}"
+        output_dir="${HDFS_OUTPUT_DIR:-${user_dir}/wordcount/output}"
+        user_name="${HDFS_USER_NAME:-abhijit}"
+
+        hdfs dfs -mkdir -p "$user_dir"
+        hdfs dfs -mkdir -p "$input_dir"
+        hdfs dfs -mkdir -p "$output_dir"
+        hdfs dfs -chown -R "${user_name}:supergroup" "$user_dir"
+        ;;
     *)
-        echo "Usage: $0 {namenode|datanode|secondarynamenode|resourcemanager|nodemanager}" >&2
+        echo "Usage: $0 {namenode|datanode|secondarynamenode|resourcemanager|nodemanager|init-hdfs}" >&2
         exit 2
         ;;
 esac
