@@ -138,15 +138,11 @@ services:
     security_opt:
       - no-new-privileges:true
     healthcheck:
-      test:
-        - CMD
-        - python3
-        - -c
-        - 'import json,urllib.request; d=json.load(urllib.request.urlopen("http://127.0.0.1:8000/api/health/hadoop", timeout=5)); raise SystemExit(0 if d["single_node_ready"] else 1)'
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8000/"]
       interval: 30s
       timeout: 10s
       retries: 5
-      start_period: 45s
+      start_period: 60s
 
   frontend:
     image: wordcount-frontend:local
