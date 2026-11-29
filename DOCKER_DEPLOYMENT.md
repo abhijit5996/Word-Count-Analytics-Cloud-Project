@@ -48,7 +48,7 @@ Named Docker volumes persist HDFS metadata, HDFS blocks, SecondaryNameNode check
 
 ## Environment and frontend configuration
 
-Copy the example and edit it before starting:
+Compose reads the repository-root `.env`; it does not read `backend/.env`. Keep VM deployment settings in the root `.env` rather than the tracked backend configuration. Copy the example to the repository root and edit it before starting:
 
 ```bash
 cp .env.example .env
@@ -57,7 +57,7 @@ cp .env.example .env
 Set at least:
 
 - `CORS_ORIGINS`: JSON list of exact browser origins (scheme and hostname, no trailing slash), e.g. `["https://your-project.vercel.app"]`.
-- `API_DOMAIN`: DNS name for the VM, e.g. `api.example.com`; needed for the production Caddy profile.
+- `API_DOMAIN`: `word-count-analytics.eastasia.cloudapp.azure.com`; needed for the production Caddy profile.
 - `API_PORT`: optional host-loopback port for local API diagnostics (default `8000`).
 - Hadoop paths and service hostnames in the example are the container defaults; normally leave them unchanged.
 
@@ -66,10 +66,10 @@ Never put credentials in the Dockerfile or image. `.dockerignore` excludes `.env
 In Vercel, add the build environment variable:
 
 ```text
-VITE_API_URL=https://api.example.com/api
+VITE_API_URL=https://word-count-analytics.eastasia.cloudapp.azure.com/api
 ```
 
-Replace the example domain with the real `API_DOMAIN`, then redeploy the frontend. Development retains the existing `http://localhost:8000/api` fallback; production builds fail clearly if `VITE_API_URL` is missing. The response formats and `/api` endpoints are unchanged.
+Set this value in Vercel and redeploy the frontend. Development retains the existing `http://localhost:8000/api` fallback; production builds fail clearly if `VITE_API_URL` is missing. The response formats and `/api` endpoints are unchanged.
 
 ## Local Docker setup
 
@@ -89,7 +89,7 @@ To access a local API from another device, do not expose the API port directly; 
 
 ## Azure Ubuntu VM deployment
 
-1. Create an Ubuntu 22.04 VM (4 vCPUs/8 GB RAM recommended) with a static public IP. Point a DNS `A` record such as `api.example.com` to that IP.
+1. Create an Ubuntu 22.04 VM (4 vCPUs/8 GB RAM recommended) with a static public IP. Confirm `word-count-analytics.eastasia.cloudapp.azure.com` resolves to that IP.
 2. In the Azure Network Security Group allow inbound TCP 22 only from trusted administrator IPs, and TCP 80/443 for the reverse proxy. Do not add public rules for API port 8000 or any Hadoop port.
 3. Install Docker Engine and the Compose plugin on the VM:
 
@@ -152,7 +152,7 @@ Run these commands from the repository directory:
 # Status and health
 docker compose ps
 curl -fsS http://127.0.0.1:8000/api/health
-curl -fsS https://api.example.com/api/health/hadoop
+curl -fsS https://word-count-analytics.eastasia.cloudapp.azure.com/api/health/hadoop
 
 # HDFS and YARN readiness
 docker compose exec namenode hdfs dfsadmin -report
@@ -177,11 +177,11 @@ Create a small test file and upload it through the existing API:
 
 ```bash
 printf 'Hadoop makes word count work. Hadoop makes word count work!\n' > /tmp/wordcount-test.txt
-UPLOAD=$(curl -fsS -F 'file=@/tmp/wordcount-test.txt' https://api.example.com/api/upload)
+UPLOAD=$(curl -fsS -F 'file=@/tmp/wordcount-test.txt' https://word-count-analytics.eastasia.cloudapp.azure.com/api/upload)
 DATASET_ID=$(printf '%s' "$UPLOAD" | jq -r '.dataset.dataset_id')
 SUBMISSION=$(curl -fsS -H 'Content-Type: application/json' \
   -d "{\"dataset_id\":\"$DATASET_ID\"}" \
-  https://api.example.com/api/process)
+  https://word-count-analytics.eastasia.cloudapp.azure.com/api/process)
 JOB_ID=$(printf '%s' "$SUBMISSION" | jq -r '.job.job_id')
 ```
 
@@ -189,7 +189,7 @@ Poll until the existing job status becomes `COMPLETED`:
 
 ```bash
 while true; do
-  STATUS=$(curl -fsS "https://api.example.com/api/jobs/$JOB_ID/status")
+  STATUS=$(curl -fsS "https://word-count-analytics.eastasia.cloudapp.azure.com/api/jobs/$JOB_ID/status")
   STATE=$(printf '%s' "$STATUS" | jq -r '.status')
   printf '%s\n' "$STATUS"
   case "$STATE" in
@@ -203,8 +203,8 @@ done
 Inspect the parsed analytics and raw Streaming output:
 
 ```bash
-curl -fsS "https://api.example.com/api/jobs/$JOB_ID/result"
-curl -fsS "https://api.example.com/api/jobs/$JOB_ID/download"
+curl -fsS "https://word-count-analytics.eastasia.cloudapp.azure.com/api/jobs/$JOB_ID/result"
+curl -fsS "https://word-count-analytics.eastasia.cloudapp.azure.com/api/jobs/$JOB_ID/download"
 docker compose exec namenode hdfs dfs -cat "/user/abhijit/wordcount/output/$JOB_ID/part-*"
 ```
 
